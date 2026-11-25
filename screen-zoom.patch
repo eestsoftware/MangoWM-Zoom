@@ -1,13 +1,13 @@
-From 78bd61b9b874a39c3729d88c8ed581aaec21f6ec Mon Sep 17 00:00:00 2001
+From 6231032d961cfa2664a15dd7ade3ab9aedfde304 Mon Sep 17 00:00:00 2001
 From: Silenceman <eestsoftware@gmail.com>
-Date: Tue, 6 Oct 2026 13:37:37 +0300
-Subject: [PATCH] Update to new config format
+Date: Wed, 25 Nov 2026 16:16:29 +0200
+Subject: [PATCH] Fixes for 0.19
 
 ---
  include/mango/common/server.h |   7 ++
  include/mango/config/parse.h  |   3 +
  include/mango/dispatch/bind.h |   4 +
- include/mango/manage/client.h |   2 +
+ include/mango/manage/client.h |   5 +-
  src/common/server.c           |   6 ++
  src/config/binding_parse.c    |   9 ++
  src/config/option_defs.c      |   8 ++
@@ -15,10 +15,10 @@ Subject: [PATCH] Update to new config format
  src/main.c                    |   4 +
  src/manage/client.c           | 149 ++++++++++++++++++++++++++++++++++
  src/manage/monitor.c          |   6 +-
- 11 files changed, 239 insertions(+), 1 deletion(-)
+ 11 files changed, 240 insertions(+), 3 deletions(-)
 
 diff --git a/include/mango/common/server.h b/include/mango/common/server.h
-index 5007396e..9fa94e37 100644
+index 0e30bd13..a7ff00dd 100644
 --- a/include/mango/common/server.h
 +++ b/include/mango/common/server.h
 @@ -236,6 +236,13 @@ struct MangoServer {
@@ -36,10 +36,10 @@ index 5007396e..9fa94e37 100644
  	struct wlr_xwayland *xwayland;
  	struct wl_event_source *sync_keymap;
 diff --git a/include/mango/config/parse.h b/include/mango/config/parse.h
-index 7bf9d161..ea958930 100644
+index d628773c..edf77b8c 100644
 --- a/include/mango/config/parse.h
 +++ b/include/mango/config/parse.h
-@@ -465,6 +465,9 @@ typedef struct {
+@@ -540,6 +540,9 @@ typedef struct {
  	int32_t shadows_position_x;
  	int32_t shadows_position_y;
  	float shadowscolor[4];
@@ -50,10 +50,10 @@ index 7bf9d161..ea958930 100644
  	float dim_focused_color[4];
  	float dim_unfocused_color[4];
 diff --git a/include/mango/dispatch/bind.h b/include/mango/dispatch/bind.h
-index e76405be..f4bffa26 100644
+index 9366193c..0a273ceb 100644
 --- a/include/mango/dispatch/bind.h
 +++ b/include/mango/dispatch/bind.h
-@@ -118,6 +118,10 @@ int32_t sleep_monitor(const Arg *arg);
+@@ -128,6 +128,10 @@ int32_t sleep_monitor(const Arg *arg);
  int32_t wakeup_monitor(const Arg *arg);
  int32_t sleep_toggle_monitor(const Arg *arg);
  int32_t scroller_stack(const Arg *arg);
@@ -65,13 +65,13 @@ index e76405be..f4bffa26 100644
  int32_t dwindle_toggle_split_direction(const Arg *arg);
  int32_t dwindle_split_horizontal(const Arg *arg);
 diff --git a/include/mango/manage/client.h b/include/mango/manage/client.h
-index c1affb53..90280094 100644
+index 28cc8884..6fd64024 100644
 --- a/include/mango/manage/client.h
 +++ b/include/mango/manage/client.h
-@@ -410,6 +410,8 @@ void set_minimized(Client *c);
- void unminimize(Client *c);
+@@ -423,6 +423,8 @@ void reset_maximizescreen_size(Client *c);
  void exit_scroller_stack(Client *c);
  void clear_fullscreen_and_maximized_state(Monitor *m);
+ void clear_fullscreen_for_incoming_tiled_client(Client *incoming);
 +void screen_zoom_update();
 +void render_zoomed(Monitor *m);
  
@@ -95,10 +95,10 @@ index 838c428b..c7addae3 100644
  	.new_xwayland_surface_listener = {.notify = handle_new_xwayland_surface},
  	.xwayland_ready_listener = {.notify = handle_xwayland_ready},
 diff --git a/src/config/binding_parse.c b/src/config/binding_parse.c
-index 862bf21c..f3ab35b6 100644
+index 06732c4f..6bfd48b4 100644
 --- a/src/config/binding_parse.c
 +++ b/src/config/binding_parse.c
-@@ -520,6 +520,15 @@ FuncType parse_func_name(char *func_name, Arg *arg, char *arg_value,
+@@ -523,6 +523,15 @@ FuncType parse_func_name(char *func_name, Arg *arg, char *arg_value,
  	} else if (strcmp(func_name, "focusdir") == 0) {
  		func = focus_direction;
  		(*arg).i = parse_direction(arg_value);
@@ -115,10 +115,10 @@ index 862bf21c..f3ab35b6 100644
  		func = focus_window_or_workspace;
  		(*arg).i = parse_direction(arg_value);
 diff --git a/src/config/option_defs.c b/src/config/option_defs.c
-index 13acb475..c157440c 100644
+index fe82ec13..5704dc5d 100644
 --- a/src/config/option_defs.c
 +++ b/src/config/option_defs.c
-@@ -68,6 +68,10 @@ bool parse_option(Config *config, char *key, char *value, int line_number) {
+@@ -163,6 +163,10 @@ bool parse_option(Config *config, char *key, char *value, int line_number) {
  		config->zoom_initial_ratio = atof(value);
  	} else if (strcmp(key, "zoom_end_ratio") == 0) {
  		config->zoom_end_ratio = atof(value);
@@ -129,7 +129,7 @@ index 13acb475..c157440c 100644
  	} else if (strcmp(key, "fade_in_begin_opacity") == 0) {
  		config->fadein_begin_opacity = atof(value);
  	} else if (strcmp(key, "fade_out_begin_opacity") == 0) {
-@@ -2236,6 +2240,8 @@ void set_value_default() {
+@@ -2541,6 +2545,8 @@ void set_value_default() {
  	config.tag_animation_direction = HORIZONTAL;
  	config.zoom_initial_ratio = 0.4f;
  	config.zoom_end_ratio = 0.8f;
@@ -138,7 +138,7 @@ index 13acb475..c157440c 100644
  	config.fadein_begin_opacity = 0.5f;
  	config.fadeout_begin_opacity = 0.5f;
  	config.animation_duration_move = 500;
-@@ -2568,6 +2574,8 @@ void override_config(void) {
+@@ -2890,6 +2896,8 @@ void override_config(void) {
  	config.zoom_initial_ratio =
  		CLAMP_FLOAT(config.zoom_initial_ratio, 0.1f, 1.0f);
  	config.zoom_end_ratio = CLAMP_FLOAT(config.zoom_end_ratio, 0.1f, 1.0f);
@@ -148,10 +148,10 @@ index 13acb475..c157440c 100644
  		CLAMP_FLOAT(config.fadein_begin_opacity, 0.0f, 1.0f);
  	config.fadeout_begin_opacity =
 diff --git a/src/dispatch/bind.c b/src/dispatch/bind.c
-index 199ba887..68cc1141 100644
+index fd6ea9d8..b7be75c7 100644
 --- a/src/dispatch/bind.c
 +++ b/src/dispatch/bind.c
-@@ -2692,6 +2692,48 @@ int32_t dwindle_toggle_current_split(const Arg *arg) {
+@@ -2805,6 +2805,48 @@ int32_t dwindle_toggle_current_split(const Arg *arg) {
  	return 0;
  }
  
@@ -201,10 +201,10 @@ index 199ba887..68cc1141 100644
  	if (!server.selected_monitor || !arg->tc)
  		return 0;
 diff --git a/src/main.c b/src/main.c
-index f0ce1f5e..ab882d0b 100644
+index 66f13618..ef554eee 100644
 --- a/src/main.c
 +++ b/src/main.c
-@@ -55,6 +55,10 @@
+@@ -56,6 +56,10 @@
  #include <wlr/backend/wayland.h>
  #include <wlr/interfaces/wlr_keyboard.h>
  #include <wlr/render/allocator.h>
@@ -216,10 +216,10 @@ index f0ce1f5e..ab882d0b 100644
  #include <wlr/types/wlr_alpha_modifier_v1.h>
  #include <wlr/types/wlr_color_management_v1.h>
 diff --git a/src/manage/client.c b/src/manage/client.c
-index bdc84e5e..18c33c53 100644
+index 0d930b45..dce0759c 100644
 --- a/src/manage/client.c
 +++ b/src/manage/client.c
-@@ -38,6 +38,7 @@
+@@ -44,6 +44,7 @@
  #include <wlr/types/wlr_linux_drm_syncobj_v1.h>
  #include <wlr/types/wlr_pointer_constraints_v1.h>
  #include <wlr/types/wlr_presentation_time.h>
@@ -227,7 +227,7 @@ index bdc84e5e..18c33c53 100644
  #include <wlr/types/wlr_seat.h>
  #include <wlr/types/wlr_subcompositor.h>
  #include <wlr/types/wlr_xcursor_manager.h>
-@@ -2783,6 +2784,154 @@ void client_set_opacity(Client *c, double opacity) {
+@@ -2988,6 +2989,154 @@ void client_set_opacity(Client *c, double opacity) {
  								   scene_buffer_apply_opacity, &opacity);
  }
  
@@ -383,10 +383,10 @@ index bdc84e5e..18c33c53 100644
  	if (!c || !client_surface(c)) {
  		return;
 diff --git a/src/manage/monitor.c b/src/manage/monitor.c
-index cc59fc9e..d8ec00e2 100644
+index ece46cd0..12b992ef 100644
 --- a/src/manage/monitor.c
 +++ b/src/manage/monitor.c
-@@ -1353,6 +1353,10 @@ void handle_output_frame(struct wl_listener *listener, void *data) {
+@@ -1455,6 +1455,10 @@ void handle_output_frame(struct wl_listener *listener, void *data) {
  		monitor_stop_skip_frame_timer(m);
  	}
  
@@ -397,7 +397,7 @@ index cc59fc9e..d8ec00e2 100644
  	mango_scene_output_commit(m->scene_output, &m->pending);
  
  skip:
-@@ -1361,7 +1365,7 @@ skip:
+@@ -1463,7 +1467,7 @@ skip:
  	wlr_scene_output_send_frame_done(m->scene_output, &now);
  
  	// If more frames are needed, ensure the next frame is scheduled.
@@ -407,5 +407,5 @@ index cc59fc9e..d8ec00e2 100644
  	}
  }
 -- 
-2.55.0
+2.56.1
 
