@@ -68,11 +68,11 @@ diff --git a/include/mango/manage/client.h b/include/mango/manage/client.h
 index c6e4f59b..fbb6f31d 100644
 --- a/include/mango/manage/client.h
 +++ b/include/mango/manage/client.h
-@@ -443,7 +443,17 @@ void reset_maximizescreen_size(Client *c);
+@@ -443,7 +443,18 @@ void reset_maximizescreen_size(Client *c);
  void set_minimized(Client *c);
  void unminimize(Client *c);
  void exit_scroller_stack(Client *c);
--void clear_visible_fullscreen_and_maximize_screen_state(Monitor *m);
+ void clear_visible_fullscreen_and_maximize_screen_state(Monitor *m);
 +
 +
 +
